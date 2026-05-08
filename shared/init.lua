@@ -1,0 +1,96 @@
+olink = exports['o-link']:olink()
+
+Levels = {
+    trace = 1,
+    debug = 2,
+    info  = 3,
+    warn  = 4,
+    error = 5,
+    fatal = 6,
+}
+
+LevelNames = { 'TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL' }
+
+function NormalizeLevel(level)
+    if type(level) == 'number' then
+        return level >= 1 and level <= 6 and level or Levels.info
+    end
+    if type(level) == 'string' then
+        return Levels[level:lower()] or Levels.info
+    end
+    return Levels.info
+end
+
+function ParseLevel(level)
+    if type(level) == 'number' and level >= 1 and level <= 6 then return level end
+    if type(level) == 'string' then return Levels[level:lower()] end
+    return nil
+end
+
+function EncodeTruncated(data, maxLen)
+    if data == nil then return nil end
+    local ok, encoded = pcall(json.encode, data)
+    if not ok or type(encoded) ~= 'string' then return '<unencodable>' end
+    if maxLen and #encoded > maxLen then
+        return encoded:sub(1, maxLen) .. '...'
+    end
+    return encoded
+end
+
+function MakeErrorRing(opts)
+    local size = (opts and opts.size) or 100
+    local ring = {}
+    local index = 1
+    local seq = 0
+
+    local api = {}
+
+    function api.Push(entry)
+        seq = seq + 1
+        entry.seq = seq
+        entry.timestamp = entry.timestamp or os.time()
+        ring[index] = entry
+        index = (index % size) + 1
+    end
+
+    function api.GetAll()
+        local out = {}
+        local start = index
+        for i = 0, size - 1 do
+            local pos = ((start - 1 + i) % size) + 1
+            local e = ring[pos]
+            if e then out[#out + 1] = e end
+        end
+        return out
+    end
+
+    function api.GetRecent(limit)
+        limit = limit or 50
+        local out = {}
+        local count = 0
+        local pos = index - 1
+        if pos < 1 then pos = size end
+        for _ = 1, size do
+            local e = ring[pos]
+            if not e then break end
+            count = count + 1
+            out[count] = e
+            if count >= limit then break end
+            pos = pos - 1
+            if pos < 1 then pos = size end
+        end
+        local reversed = {}
+        for i = count, 1, -1 do
+            reversed[#reversed + 1] = out[i]
+        end
+        return reversed
+    end
+
+    function api.Clear()
+        ring = {}
+        index = 1
+        seq = 0
+    end
+
+    return api
+end
