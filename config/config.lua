@@ -52,21 +52,14 @@ Config.Discord = {
 
 Config.Fivemanage = {
     Enabled = false,
-    -- Lower threshold than Discord since Fivemanage's dashboard scales further.
-    -- Keep Info+ in production for normal observability; bump to Warn for cost control.
     MinLevel = 'warn',
-    -- Convar name read from server.cfg. Empty/missing convar disables the sink.
-    -- The legacy media key (FIVEMANAGE_MEDIA_API_KEY) is owned by oxide-police —
-    -- do NOT reuse it here; create a separate logs token in the FM dashboard.
+    -- Convar read from server.cfg holding your Fivemanage logs token.
+    -- Falls back to the inline ApiKey below if the convar is empty.
     ApiKeyConvar = 'FIVEMANAGE_API_KEY',
-    -- Inline fallback (less secure — prefer the convar).
     ApiKey = '',
     Endpoint = 'https://api.fivemanage.com/api/v3/logs',
-    -- Batch window so a burst of logs gets coalesced into one HTTP request.
     BatchWindowMs = 2000,
-    -- Hard cap on entries per request (FM limit unspecified; clamp ourselves).
     MaxBatchSize = 50,
-    -- 429 / network-error backoff (doubles up to MaxBackoffMs).
     BackoffStartMs = 2000,
     MaxBackoffMs = 60000,
 }
