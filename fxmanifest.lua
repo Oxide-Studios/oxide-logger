@@ -22,6 +22,7 @@ server_scripts {
     'server/sinks/console.lua',
     'server/sinks/file.lua',
     'server/sinks/discord.lua',
+    'server/sinks/fivemanage.lua',
     'server/error_capture.lua',
     'server/core.lua',
     'server/netevents.lua',

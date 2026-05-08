@@ -7,21 +7,17 @@ local flushScheduled = false
 local createdDirs = {}
 local minLevel = NormalizeLevel(Config.File.MinLevel)
 
-local function todayFolder()
-    return os.date('%Y-%m-%d')
-end
-
 local function relativePath(resource)
-    return ('data/logs/%s/%s.log'):format(todayFolder(), resource)
+    return ('logs/%s-%s.log'):format(resource, os.date('%Y-%m-%d'))
 end
 
 local function absolutePath(rel)
     return resourcePath .. '/' .. rel
 end
 
--- SaveResourceFile is the only API that creates intermediate directories,
--- so we touch the file once with empty content before switching to io.open
--- in append mode for actual writes (avoids rewriting the whole file).
+-- `logs/` ships as `logs/.gitkeep` since SaveResourceFile does not auto-create
+-- parent dirs. Touch the daily file via SaveResourceFile so io.open append has
+-- a target.
 local function ensureDir(rel)
     if createdDirs[rel] then return end
     if not LoadResourceFile(resourceName, rel) then

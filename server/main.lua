@@ -31,4 +31,5 @@ end, true)
 
 print('^2[oxide-logger]^7 ready — sinks: console=' .. tostring(Config.Console.Enabled)
     .. ', file=' .. tostring(Config.File.Enabled)
-    .. ', discord=' .. tostring(Config.Discord.Enabled))
+    .. ', discord=' .. tostring(Config.Discord.Enabled)
+    .. ', fivemanage=' .. tostring(Config.Fivemanage.Enabled))

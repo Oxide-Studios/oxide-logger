@@ -73,13 +73,20 @@ local function buildSnapshot()
     }
 end
 
+-- SaveResourceFile does not auto-create parent dirs; the snapshot dir ships
+-- in the repo as `diag/.gitkeep`.
 local function writeSnapshot(snapshot)
-    local dir = Config.Diag.SnapshotDir or 'data/diag'
-    local path = ('%s/diag-%d.json'):format(dir, os.time())
+    local relDir = Config.Diag.SnapshotDir or 'diag'
+    local relPath = ('%s/diag-%d.json'):format(relDir, os.time())
     local ok, encoded = pcall(json.encode, snapshot)
     if not ok then return nil end
-    SaveResourceFile(resourceName, path, encoded, -1)
-    return path
+
+    local saved = SaveResourceFile(resourceName, relPath, encoded, -1)
+    if not saved then
+        print(('^1[oxide:diag]^7 SaveResourceFile failed for %q'):format(relPath))
+        return nil
+    end
+    return relPath
 end
 
 local function isAuthorized(src)
@@ -105,22 +112,26 @@ RegisterCommand('oxide:diag', function(source, _args, _raw)
     local snapshot = buildSnapshot()
     local path = writeSnapshot(snapshot)
 
-    local providersLoaded = 0
-    local providersFallback = 0
+    local providersLoaded, providersFallback = 0, 0
     for _, info in pairs(snapshot.olink.namespaces) do
         if info.kind == 'real' then providersLoaded = providersLoaded + 1
         elseif info.kind == 'fallback' then providersFallback = providersFallback + 1 end
     end
 
-    local lines = {
-        '^2[oxide:diag]^7 Diagnostic snapshot generated:',
-        ('  framework      : ^5%s^7'):format(snapshot.framework),
-        ('  o-link version : ^5%s^7'):format(snapshot.olink.version or 'unknown'),
-        ('  namespaces     : ^2%d real^7 / ^3%d fallback^7'):format(providersLoaded, providersFallback),
-        ('  resources      : ^5%d^7 oxide-* / o-link / ox_*'):format(#snapshot.resources),
-        ('  recent errors  : ^5%d^7'):format(#snapshot.recent_errors),
-        ('  snapshot file  : ^5%s/%s^7'):format(resourceName, path or '(write failed)'),
-    }
+    Logger.Info(resourceName, 'diag', 'snapshot generated', {
+        framework        = snapshot.framework,
+        olinkVersion     = snapshot.olink.version,
+        namespacesReal   = providersLoaded,
+        namespacesStub   = providersFallback,
+        resourceCount    = #snapshot.resources,
+        recentErrors     = #snapshot.recent_errors,
+        snapshotFile     = path and (resourceName .. '/' .. path) or nil,
+        triggeredBy      = source,
+    })
 
-    for _, line in ipairs(lines) do Reply(source, line) end
+    if source ~= 0 then
+        Reply(source, path
+            and ('^2[oxide:diag]^7 snapshot written to %s/%s'):format(resourceName, path)
+            or  '^1[oxide:diag]^7 snapshot write failed (see server console)')
+    end
 end, true)

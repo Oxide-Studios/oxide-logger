@@ -31,6 +31,7 @@ local function dispatch(resource, category, level, message, data, origin)
     ConsoleSink.Emit(entry)
     FileSink.Emit(entry)
     DiscordSink.Emit(entry)
+    FivemanageSink.Emit(entry)
     return true
 end
 
