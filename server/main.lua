@@ -27,7 +27,7 @@ RegisterCommand('oxlog', function(source, args)
     else
         Reply(source, '^3[oxide-logger]^7 usage: /oxlog level <resource> <trace|debug|info|warn|error|fatal>  |  /oxlog flush')
     end
-end, true)
+end, false)
 
 print('^2[oxide-logger]^7 ready — sinks: console=' .. tostring(Config.Console.Enabled)
     .. ', file=' .. tostring(Config.File.Enabled)
