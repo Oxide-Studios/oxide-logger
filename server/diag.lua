@@ -134,4 +134,4 @@ RegisterCommand('oxide:diag', function(source, _args, _raw)
             and ('^2[oxide:diag]^7 snapshot written to %s/%s'):format(resourceName, path)
             or  '^1[oxide:diag]^7 snapshot write failed (see server console)')
     end
-end, true)
+end, false)
