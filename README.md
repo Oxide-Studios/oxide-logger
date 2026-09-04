@@ -1,6 +1,6 @@
 # oxide-logger
 
-Free, opt-in logging suite for the [Oxide Framework](https://github.com/WHEREISDAN). Provides the `o-link` `logger` namespace with console, rotating file, and Discord webhook sinks, plus the `/oxide:diag` snapshot command and `SafeCall` error capture.
+Free, opt-in logging suite for the [Oxide Framework](https://github.com/WHEREISDAN). Provides the `o-link` `logger` namespace with console, rotating file, and Discord webhook sinks, `SafeCall` error capture, and the captured-error history that enriches `o-link`'s `/oxide:diag` snapshot.
 
 It is fully optional — every other Oxide resource calls logging through `olink.logger`, and `o-link` ships a no-op `_default` so servers can run without `oxide-logger` installed.
 
@@ -11,7 +11,7 @@ It is fully optional — every other Oxide resource calls logging through `olink
 - **Per-resource level overrides** — set defaults in config, change live with `/oxlog level <resource> <level>`
 - **Error ring buffer** — last N errors retained server-side and client-side for forensic snapshots
 - **`SafeCall` wrapper** — `xpcall`-style execution that auto-captures errors with traceback
-- **`/oxide:diag` command** — generates a JSON snapshot with framework, o-link namespaces, resource versions, and recent errors
+- **Error history for `/oxide:diag`** — o-link's diagnostic snapshot includes this resource's captured errors whenever it is running
 - **Client → server forwarding** — client logs and errors are funneled to the same sinks as server logs
 
 ## Dependencies
@@ -85,13 +85,9 @@ Server console or admin (gated via `olink.framework.IsAdmin`).
 
 ### `/oxide:diag`
 
-Generates a JSON snapshot in `data/diag/diag-<epoch>.json` and prints a summary. Authorization order:
+This command now lives in `o-link`, so every server can produce a diagnostic without installing this resource. Run it from the server console or as an admin, then attach the file it writes to `o-link/diag/` to your support ticket. See the `o-link` documentation for the full snapshot contents.
 
-1. Server console (`source == 0`) — always allowed.
-2. `IsPlayerAceAllowed(src, Config.Diag.RequireAce)` — default ace `command.oxide:diag`.
-3. `olink.framework.IsAdmin(src)` fallback.
-
-Snapshot contents: artifact version, server name, game build, OneSync mode, detected framework, `o-link` version, every namespace's provider + kind (`real` / `fallback`), all installed `oxide-*` / `o-link` / `ox_*` resources with state and version, and the most recent N errors from the ring buffer.
+When oxide-logger is installed and running, the snapshot also carries the most recent errors from the ring buffer below. Without it, that part of the snapshot reads `null`.
 
 ## Sinks
 

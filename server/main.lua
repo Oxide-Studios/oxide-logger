@@ -4,7 +4,6 @@ for name, fn in pairs(Logger) do
     if type(fn) == 'function' and not INTERNAL[name] then exports(name, fn) end
 end
 
-exports('GetRecentErrors', function(limit) return ErrorCapture.GetRecent(limit or 50) end)
 exports('FlushFileSink', function() FileSink.Flush() end)
 
 RegisterCommand('oxlog', function(source, args)

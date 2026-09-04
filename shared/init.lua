@@ -1,4 +1,20 @@
-olink = exports['o-link']:olink()
+-- Guarded: this is a shared_script, so an unguarded bridge call here takes the
+-- whole resource down on both sides when o-link is missing or errored -- and
+-- every consumer's exports['oxide-logger']:Info(...) call with it. Falling back
+-- to an empty table keeps the `olink.x and olink.x.y` guards downstream working
+-- instead of nil-indexing.
+local function resolveOlink()
+    if GetResourceState('o-link') == 'missing' then return nil end
+    local ok, bridge = pcall(function() return exports['o-link']:olink() end)
+    if ok and type(bridge) == 'table' then return bridge end
+    return nil
+end
+
+olink = resolveOlink()
+if not olink then
+    print('^3[oxide-logger]^7 o-link unavailable -- logging still works, but admin checks are disabled.^0')
+    olink = {}
+end
 
 Levels = {
     trace = 1,

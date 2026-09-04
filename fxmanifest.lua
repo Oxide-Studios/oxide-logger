@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'oxide-logger'
 author 'Oxide Studios'
-description 'Free, opt-in logging suite for the Oxide Framework. Provides the o-link logger namespace with console, rotating file, and Discord webhook sinks plus /oxide:diag and SafeCall error capture.'
+description "Free, opt-in logging suite for the Oxide Framework. Provides the o-link logger namespace with console, rotating file, and Discord webhook sinks, SafeCall error capture, and the captured-error history that enriches o-link's /oxide:diag snapshot."
 version '1.0.0'
 
 escrow_ignore {

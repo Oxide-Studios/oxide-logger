@@ -70,13 +70,3 @@ Config.ErrorCapture = {
     -- Auto-log Fatal on captured errors. Disable if you want SafeCall to be silent.
     LogOnCapture = true,
 }
-
-Config.Diag = {
-    -- ace permission required (in addition to the o-link IsAdmin check).
-    RequireAce = 'command.oxide:diag',
-    RecentErrors = 50,
-    -- Single-level dir. FiveM's SaveResourceFile only auto-creates ONE parent
-    -- dir (verified vs core_cinematics' projects/ pattern), so multi-level
-    -- paths like 'data/diag' silently fail.
-    SnapshotDir = 'diag',
-}
