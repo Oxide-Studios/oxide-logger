@@ -1,6 +1,6 @@
 # oxide-logger
 
-Free, opt-in logging suite for the [Oxide Framework](https://github.com/WHEREISDAN). Provides the `o-link` `logger` namespace with console, rotating file, and Discord webhook sinks, `SafeCall` error capture, and the captured-error history that enriches `o-link`'s `/oxide:diag` snapshot.
+Free, opt-in logging suite for the [Oxide Framework](https://github.com/Oxide-Studios). Provides the `o-link` `logger` namespace with console, rotating file, and Discord webhook sinks, `SafeCall` error capture, and the captured-error history that enriches `o-link`'s `/oxide:diag` snapshot.
 
 It is fully optional — every other Oxide resource calls logging through `olink.logger`, and `o-link` ships a no-op `_default` so servers can run without `oxide-logger` installed.
 
