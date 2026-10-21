@@ -1,13 +1,13 @@
 # oxide-logger
 
-Free, opt-in logging suite for the [Oxide Framework](https://github.com/Oxide-Studios). Provides the `o-link` `logger` namespace with console, rotating file, and Discord webhook sinks, `SafeCall` error capture, and the captured-error history that enriches `o-link`'s `/oxide:diag` snapshot.
+Free, opt-in logging suite for the [Oxide Framework](https://github.com/Oxide-Studios). Provides the `o-link` `logger` namespace with console, rotating file, Discord webhook and Fivemanage sinks, `SafeCall` error capture, and the captured-error history that enriches `o-link`'s `/oxide:diag` snapshot.
 
 It is fully optional — every other Oxide resource calls logging through `olink.logger`, and `o-link` ships a no-op `_default` so servers can run without `oxide-logger` installed.
 
 ## Features
 
 - **Six log levels** — `trace` < `debug` < `info` < `warn` < `error` < `fatal`
-- **Three sinks** — colored console, rotating-by-day file, Discord webhooks (per-category routing, batching, rate-limit aware)
+- **Four sinks** — colored console, rotating-by-day file, Discord webhooks (per-category routing, batching, rate-limit aware) and Fivemanage
 - **Per-resource level overrides** — set defaults in config, change live with `/oxlog level <resource> <level>`
 - **Error ring buffer** — last N errors retained server-side and client-side for forensic snapshots
 - **`SafeCall` wrapper** — `xpcall`-style execution that auto-captures errors with traceback
@@ -35,12 +35,13 @@ All settings live in [`config/config.lua`](./config/config.lua). The file is in 
 | Root | `Config.DefaultLevel` | Minimum level for any resource without an override. |
 | Root | `Config.Levels` | Per-resource overrides, e.g. `['oxide-banking'] = 'debug'`. |
 | Console | `Enabled`, `IncludeData`, `MaxDataLength` | Toggle, inline-data toggle, and truncation length. |
-| File | `Enabled`, `MinLevel`, `FlushIntervalMs` | Daily rotation under `data/logs/YYYY-MM-DD/<resource>.log`. |
+| File | `Enabled`, `MinLevel`, `FlushIntervalMs` | Daily rotation under `logs/<resource>-YYYY-MM-DD.log`. |
 | Discord | `Enabled`, `MinLevel`, `Username`, `AvatarUrl` | Embed identity. Default `MinLevel` is `warn` to avoid burning rate limits. |
 | Discord | `Webhooks` | Per-category routing (`default`, `errors`, `security`, `transactions`, …). Empty string disables. |
 | Discord | `BatchWindowMs`, `BackoffStartMs`, `MaxBackoffMs` | Batching window and 429 backoff (doubles up to max). |
 | ErrorCapture | `BufferSize`, `LogOnCapture` | Ring size; whether captured errors auto-emit a `fatal` log. |
-| Diag | `RequireAce`, `RecentErrors`, `SnapshotDir` | Ace permission gate, errors-in-snapshot count, output dir. |
+| Fivemanage | `Enabled`, `MinLevel`, `ApiKeyConvar`, `ApiKey`, `Endpoint` | Off by default. The API key is read from the `ApiKeyConvar` convar (`FIVEMANAGE_API_KEY`), then from `ApiKey`. Default `MinLevel` is `warn`. |
+| Fivemanage | `BatchWindowMs`, `MaxBatchSize`, `BackoffStartMs`, `MaxBackoffMs` | Batching window, entries per request, and 429 backoff (doubles up to max). |
 
 ## Usage (via `o-link`)
 
@@ -95,7 +96,7 @@ When oxide-logger is installed and running, the snapshot also carries the most r
 Colored single-line output: `[HH:MM:SS] [resource][LEVEL] category: message {data}`. Disable `IncludeData` for cleaner consoles.
 
 ### File
-- Path: `<resource>/data/logs/YYYY-MM-DD/<source-resource>.log`
+- Path: `<resource>/logs/<source-resource>-YYYY-MM-DD.log`
 - One JSON object per line (`{ ts, level, resource, category, message, data, side, source }`)
 - Buffered and flushed every `FlushIntervalMs` (default 1s); flushed on resource stop or via `/oxlog flush`.
 
@@ -103,6 +104,11 @@ Colored single-line output: `[HH:MM:SS] [resource][LEVEL] category: message {dat
 - Routes by `category` — uses `Webhooks[category]` then falls back to `Webhooks.default`. If neither is set, the entry is dropped.
 - Batches up to 10 embeds per webhook per `BatchWindowMs`.
 - On HTTP 429, doubles backoff (capped at `MaxBackoffMs`) and re-queues. Other non-2xx statuses are reported once to console.
+
+### Fivemanage
+- Sends entries to the Fivemanage logs API in batches of up to `MaxBatchSize` per `BatchWindowMs`. Each entry carries its category, side, source and data.
+- Stays off when enabled without an API key, and says so in the console at start.
+- On HTTP 429, doubles backoff (capped at `MaxBackoffMs`) and re-queues. A batch that fails with any other non-2xx status is dropped and reported to console.
 
 ## Direct Exports (advanced)
 
