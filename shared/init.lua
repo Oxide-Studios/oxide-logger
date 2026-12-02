@@ -61,6 +61,21 @@ function IsCallable(value)
     return type(mt) == 'table' and mt.__call ~= nil
 end
 
+-- The resource a SafeCall error names: its resource argument, else the resource that called
+-- SafeCall. Call it when SafeCall starts, not inside the error handler.
+function SafeCallResource(resource)
+    if type(resource) == 'string' and resource ~= '' then return resource end
+    return GetInvokingResource() or 'unknown'
+end
+
+-- A function from another resource that fails reaches SafeCall's handler as nil, because FiveM
+-- prints its error in that resource's console and passes nothing back.
+function SafeCallMessage(err, resource)
+    if err ~= nil then return tostring(err) end
+    return ("A function passed to SafeCall from %s failed. Its error is in that resource's own console (F8 on the client).")
+        :format(resource)
+end
+
 -- FiveM client Lua has no os library; GetCloudTimeAsInt is unix seconds there too.
 local function unixTime()
     if os then return os.time() end

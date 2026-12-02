@@ -64,9 +64,10 @@ end
 
 function Logger.SafeCall(fn, resource, category)
     if not IsCallable(fn) then return nil end
+    local caller = SafeCallResource(resource)
     local function handler(err)
         local tb = debug.traceback(tostring(err), 2)
-        Logger.CaptureError(resource or 'unknown', tostring(err), tb)
+        Logger.CaptureError(resource or 'unknown', SafeCallMessage(err, caller), tb)
         return tb
     end
     local ok, result = xpcall(fn, handler)
