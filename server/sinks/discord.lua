@@ -12,11 +12,17 @@ local LEVEL_COLOR = {
 local minLevel = NormalizeLevel(Config.Discord.MinLevel)
 local queues = {}
 
-local function resolveWebhook(category)
-    local webhooks = Config.Discord.Webhooks or {}
-    local url = webhooks[category] or webhooks.default
+local function nonEmpty(url)
     if type(url) ~= 'string' or url == '' then return nil end
     return url
+end
+
+local function resolveWebhook(category)
+    local webhooks = Config.Discord.Webhooks or {}
+    local url = webhooks[category]
+    -- Captured errors log under category 'error', but the config names their webhook 'errors'.
+    if not url and category == 'error' then url = nonEmpty(webhooks.errors) end
+    return nonEmpty(url or webhooks.default)
 end
 
 local function buildEmbed(entry)

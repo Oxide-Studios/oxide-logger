@@ -37,9 +37,9 @@ All settings live in [`config/config.lua`](./config/config.lua). The file is in 
 | Console | `Enabled`, `IncludeData`, `MaxDataLength` | Toggle, inline-data toggle, and truncation length. |
 | File | `Enabled`, `MinLevel`, `FlushIntervalMs` | Daily rotation under `logs/<resource>-YYYY-MM-DD.log`. |
 | Discord | `Enabled`, `MinLevel`, `Username`, `AvatarUrl` | Embed identity. Default `MinLevel` is `warn` to avoid burning rate limits. |
-| Discord | `Webhooks` | Per-category routing (`default`, `errors`, `security`, `transactions`, …). Empty string disables. |
+| Discord | `Webhooks` | Per-category routing (`default`, `errors`, `security`, `transactions`, …). A category with no key goes to `default`; an empty string turns that category off. `errors` receives captured errors (category `'error'`), falling back to `default` when empty. See [Discord](#discord). |
 | Discord | `BatchWindowMs`, `BackoffStartMs`, `MaxBackoffMs` | Batching window and 429 backoff (doubles up to max). |
-| ErrorCapture | `BufferSize`, `LogOnCapture` | Ring size; whether captured errors auto-emit a `fatal` log. |
+| ErrorCapture | `BufferSize`, `LogOnCapture` | Ring size; whether captured errors auto-emit a `fatal` log with category `'error'`. |
 | Fivemanage | `Enabled`, `MinLevel`, `ApiKeyConvar`, `ApiKey`, `Endpoint` | Off by default. The API key is read from the `ApiKeyConvar` convar (`FIVEMANAGE_API_KEY`), then from `ApiKey`. Default `MinLevel` is `warn`. |
 | Fivemanage | `BatchWindowMs`, `MaxBatchSize`, `BackoffStartMs`, `MaxBackoffMs` | Batching window, entries per request, and 429 backoff (doubles up to max). |
 
@@ -66,8 +66,8 @@ end, 'oxide-vehicles', 'spawn')
 |---|---|
 | `Trace/Debug/Info/Warn/Error/Fatal(resource, category, message, data?)` | Emit a log entry at that level. |
 | `Event(resource, category, eventName, data?)` | Alias of `Info` for high-signal audit events. |
-| `CaptureError(resource, errorMessage, traceback?, source?)` | Push to ring buffer; emits a `fatal` log if `LogOnCapture`. |
-| `SafeCall(fn, resource, category?)` | Run `fn` in `xpcall`, auto-capture on error. Returns `fn`'s result or `nil`. |
+| `CaptureError(resource, errorMessage, traceback?, source?)` | Push to ring buffer; emits a `fatal` log with category `'error'` if `LogOnCapture`. |
+| `SafeCall(fn, resource, category?)` | Run `fn` in `xpcall`, auto-capture on error through `CaptureError`, so the error logs with category `'error'` whatever `category` is passed. Returns `fn`'s result or `nil`. |
 | `SetLevel(resource, level)` | Live override for a resource's threshold. |
 | `GetLevel(resource)` | Returns the active level name (`'info'`, `'debug'`, …). |
 
@@ -101,7 +101,8 @@ Colored single-line output: `[HH:MM:SS] [resource][LEVEL] category: message {dat
 - Buffered and flushed every `FlushIntervalMs` (default 1s); flushed on resource stop or via `/oxlog flush`.
 
 ### Discord
-- Routes by `category` — uses `Webhooks[category]` then falls back to `Webhooks.default`. If neither is set, the entry is dropped.
+- Routes by `category`: uses `Webhooks[category]` when that key exists, otherwise `Webhooks.default`. A key set to `''` turns its category off, with no fallback to `default`. If neither is set, the entry is dropped.
+- Captured errors (`SafeCall`, `CaptureError`, and client errors forwarded to the server) log with category `'error'` while `ErrorCapture.LogOnCapture` is on (the default), as does any log call that passes `'error'`. They go to `Webhooks.errors` when it holds a URL, and to `Webhooks.default` when `errors` is `''` or missing. A `Webhooks.error` key, if you add one, takes precedence over `errors`. A log call with category `'errors'` routes by the `errors` key like any other category.
 - Batches up to 10 embeds per webhook per `BatchWindowMs`.
 - On HTTP 429, doubles backoff (capped at `MaxBackoffMs`) and re-queues. Other non-2xx statuses are reported once to console.
 

@@ -28,8 +28,14 @@ Config.File = {
     FlushIntervalMs = 1000,
 }
 
--- Set webhook URLs per category. The 'default' webhook receives anything not
--- explicitly mapped. Leave a value as '' or nil to disable that category.
+-- Webhook URLs per category. An entry goes to the webhook named after its
+-- category. A category with no key here goes to 'default'. A key set to ''
+-- turns that category off, with no fallback to 'default'.
+--
+-- Captured errors (SafeCall, CaptureError and client errors forwarded to the
+-- server) log with category 'error', as does any log call that passes 'error'.
+-- They go to 'errors' when it holds a URL, and to 'default' when 'errors' is ''
+-- or missing. A key named 'error' would take precedence over 'errors'.
 Config.Discord = {
     Enabled = false,
     -- Keep this >= warn in production to avoid burning rate limits on Info noise.
