@@ -15,9 +15,9 @@ Config.Levels = {
 
 Config.Console = {
     Enabled = true,
-    -- Show the data table inline (pretty-printed). Disable for cleaner consoles.
+    -- Show the data table inline as one line of JSON. Disable for cleaner consoles.
     IncludeData = true,
-    -- When data tables exceed this serialized length, summarize instead.
+    -- Data longer than this many characters is cut off and ends with '...'.
     MaxDataLength = 400,
 }
 
@@ -33,7 +33,8 @@ Config.File = {
 -- turns that category off, with no fallback to 'default'.
 --
 -- Captured errors (SafeCall, CaptureError and client errors forwarded to the
--- server) log with category 'error', as does any log call that passes 'error'.
+-- server) log with category 'error' while ErrorCapture.LogOnCapture is on, as
+-- does any log call that passes 'error'.
 -- They go to 'errors' when it holds a URL, and to 'default' when 'errors' is ''
 -- or missing. A key named 'error' would take precedence over 'errors'.
 Config.Discord = {

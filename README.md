@@ -2,14 +2,14 @@
 
 Free, opt-in logging suite for the [Oxide Framework](https://github.com/Oxide-Studios). Provides the `o-link` `logger` namespace with console, rotating file, Discord webhook and Fivemanage sinks, `SafeCall` error capture, and the captured-error history that enriches `o-link`'s `/oxide:diag` snapshot.
 
-It is fully optional — every other Oxide resource calls logging through `olink.logger`, and `o-link` ships a no-op `_default` so servers can run without `oxide-logger` installed.
+It is fully optional. Every other Oxide resource logs through `olink.logger`; without `oxide-logger`, `o-link` sends those logs to the console through `ox_lib` (and to `lib.logger` when the `ox:logger` convar is set), so servers run fine without it.
 
 ## Features
 
 - **Six log levels** — `trace` < `debug` < `info` < `warn` < `error` < `fatal`
 - **Four sinks** — colored console, rotating-by-day file, Discord webhooks (per-category routing, batching, rate-limit aware) and Fivemanage
 - **Per-resource level overrides** — set defaults in config, change live with `/oxlog level <resource> <level>`
-- **Error ring buffer** — last N errors retained server-side and client-side for forensic snapshots
+- **Error ring buffer** — the last `BufferSize` captured errors, from the server and from players' clients, kept on the server for `/oxide:diag` snapshots
 - **`SafeCall` wrapper** — `xpcall`-style execution that auto-captures errors with traceback
 - **Error history for `/oxide:diag`** — o-link's diagnostic snapshot includes this resource's captured errors whenever it is running
 - **Client → server forwarding** — client logs and errors are funneled to the same sinks as server logs
@@ -54,22 +54,23 @@ olink.logger.Info('oxide-banking', 'transaction', 'Player deposited', { src = so
 olink.logger.Warn('oxide-shops', 'inventory', 'Stock low', { item = 'bread', remaining = 2 })
 olink.logger.Error('oxide-police', 'mdt', 'Failed to load case', { caseId = id, err = err })
 
--- Wraps fn in xpcall and auto-captures the traceback on error
+-- Wraps fn in xpcall and auto-captures the traceback on error (o-link 1.15.0 or newer;
+-- an older o-link returns nil without running a function from another resource)
 local result = olink.logger.SafeCall(function()
     return doSomethingRisky()
 end, 'oxide-vehicles', 'spawn')
 ```
 
-### API surface (server + client)
+### API surface
 
 | Function | Description |
 |---|---|
 | `Trace/Debug/Info/Warn/Error/Fatal(resource, category, message, data?)` | Emit a log entry at that level. |
 | `Event(resource, category, eventName, data?)` | Alias of `Info` for high-signal audit events. |
 | `CaptureError(resource, errorMessage, traceback?, source?)` | Push to ring buffer; emits a `fatal` log with category `'error'` if `LogOnCapture`. |
-| `SafeCall(fn, resource, category?)` | Run `fn` in `xpcall`, auto-capture on error through `CaptureError`, so the error logs with category `'error'` whatever `category` is passed. Returns `fn`'s result or `nil`. |
-| `SetLevel(resource, level)` | Live override for a resource's threshold. |
-| `GetLevel(resource)` | Returns the active level name (`'info'`, `'debug'`, …). |
+| `SafeCall(fn, resource, category?)` | Run `fn` in `xpcall`, auto-capture on error through `CaptureError`, so the error logs with category `'error'` whatever `category` is passed. Returns `fn`'s result or `nil`. `fn` can be a function from another resource; when such a function fails, its error prints in that resource's own console and the captured error names the resource (the `resource` argument, else the resource that called `SafeCall`). |
+| `SetLevel(resource, level)` | Server only. Live override for a resource's threshold. |
+| `GetLevel(resource)` | Server only. Returns the active level name (`'info'`, `'debug'`, …). |
 
 `category` is a free-form string used for Discord webhook routing and grep-friendly filtering (e.g. `'transactions'`, `'security'`, `'mdt'`).
 
@@ -88,7 +89,7 @@ Server console or admin (gated via `olink.framework.IsAdmin`).
 
 This command now lives in `o-link`, so every server can produce a diagnostic without installing this resource. Run it from the server console or as an admin, then attach the file it writes to `o-link/diag/` to your support ticket. See the `o-link` documentation for the full snapshot contents.
 
-When oxide-logger is installed and running, the snapshot also carries the most recent errors from the ring buffer below. Without it, that part of the snapshot reads `null`.
+When oxide-logger is installed and running, the snapshot also carries its most recent captured errors (oxide-logger keeps `Config.ErrorCapture.BufferSize`; o-link's `Config.Diag.RecentErrors`, default 50, sets how many go in). Without it, that part of the snapshot reads `null`.
 
 ## Sinks
 
@@ -104,7 +105,7 @@ Colored single-line output: `[HH:MM:SS] [resource][LEVEL] category: message {dat
 - Routes by `category`: uses `Webhooks[category]` when that key exists, otherwise `Webhooks.default`. A key set to `''` turns its category off, with no fallback to `default`. If neither is set, the entry is dropped.
 - Captured errors (`SafeCall`, `CaptureError`, and client errors forwarded to the server) log with category `'error'` while `ErrorCapture.LogOnCapture` is on (the default), as does any log call that passes `'error'`. They go to `Webhooks.errors` when it holds a URL, and to `Webhooks.default` when `errors` is `''` or missing. A `Webhooks.error` key, if you add one, takes precedence over `errors`. A log call with category `'errors'` routes by the `errors` key like any other category.
 - Batches up to 10 embeds per webhook per `BatchWindowMs`.
-- On HTTP 429, doubles backoff (capped at `MaxBackoffMs`) and re-queues. Other non-2xx statuses are reported once to console.
+- On HTTP 429, doubles backoff (capped at `MaxBackoffMs`) and re-queues. A batch that fails with any other non-2xx status is dropped and reported to console.
 
 ### Fivemanage
 - Sends entries to the Fivemanage logs API in batches of up to `MaxBatchSize` per `BatchWindowMs`. Each entry carries its category, side, source and data.
@@ -131,3 +132,7 @@ ensure oxide-core
 ensure oxide-banking
 # ...
 ```
+
+## Updating
+
+oxide-logger does not update itself, and o-link's updater only updates o-link. Download the new release from https://github.com/Oxide-Studios/oxide-logger and replace your `oxide-logger` folder with it. Keep your `config/config.lua` and, if you want your old log files, the `logs/` folder. Restart the server.
