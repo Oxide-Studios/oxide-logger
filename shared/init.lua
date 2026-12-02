@@ -53,6 +53,20 @@ function EncodeTruncated(data, maxLen)
     return encoded
 end
 
+-- Functions passed through an export arrive as funcref tables called through __call.
+function IsCallable(value)
+    if type(value) == 'function' then return true end
+    if type(value) ~= 'table' then return false end
+    local mt = getmetatable(value)
+    return type(mt) == 'table' and mt.__call ~= nil
+end
+
+-- FiveM client Lua has no os library; GetCloudTimeAsInt is unix seconds there too.
+local function unixTime()
+    if os then return os.time() end
+    return GetCloudTimeAsInt()
+end
+
 function MakeErrorRing(opts)
     local size = (opts and opts.size) or 100
     local ring = {}
@@ -64,7 +78,7 @@ function MakeErrorRing(opts)
     function api.Push(entry)
         seq = seq + 1
         entry.seq = seq
-        entry.timestamp = entry.timestamp or os.time()
+        entry.timestamp = entry.timestamp or unixTime()
         ring[index] = entry
         index = (index % size) + 1
     end

@@ -40,7 +40,7 @@ function Logger.CaptureError(resource, errorMessage, traceback)
 end
 
 function Logger.SafeCall(fn, resource, category)
-    if type(fn) ~= 'function' then return nil end
+    if not IsCallable(fn) then return nil end
     local function handler(err)
         local tb = debug.traceback(tostring(err), 2)
         Logger.CaptureError(resource or 'unknown', tostring(err), tb)
